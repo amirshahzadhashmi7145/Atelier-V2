@@ -508,12 +508,42 @@ def test_openhands_questions_become_handoff_open_questions(client: TestClient):
     assert "Which heading copy should we use?" in (note.get("openQuestions") or [])
 
 
-def test_origin_remote_is_the_github_url():
+def _checkout_with_origin_script(tmp_path: Path) -> Path:
+    """A throwaway git checkout holding a copy of the script, so the real one's remotes are never touched."""
     script = ROOT / "scripts" / "ensure_origin.sh"
     assert script.is_file()
-    subprocess.run(["bash", str(script)], cwd=ROOT, check=True)
-    url = subprocess.check_output(["git", "remote", "get-url", "origin"], cwd=ROOT, text=True).strip()
-    assert url == "https://github.com/amirshahzadhashmi7145/Atelier-V2.git"
+    checkout = tmp_path / "checkout"
+    (checkout / "scripts").mkdir(parents=True)
+    shutil.copy(script, checkout / "scripts" / "ensure_origin.sh")
+    subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
+    return checkout
+
+
+def _origin_after_script(checkout: Path, **env: str) -> str:
+    clean = {key: value for key, value in os.environ.items() if key != "ATELIER_ORIGIN_URL"}
+    subprocess.run(["bash", str(checkout / "scripts" / "ensure_origin.sh")], cwd=checkout, check=True, env={**clean, **env})
+    found = subprocess.run(["git", "remote", "get-url", "origin"], cwd=checkout, text=True, capture_output=True)
+    return found.stdout.strip()
+
+
+def test_origin_remote_is_restored_from_the_checkouts_own_address(tmp_path: Path):
+    checkout = _checkout_with_origin_script(tmp_path)
+    # No address given: nothing to restore, and nothing is made up.
+    assert _origin_after_script(checkout) == ""
+
+    # From the git-ignored file beside the script.
+    (checkout / "scripts" / "github-origin.url").write_text("https://example.com/from-file.git\n")
+    assert _origin_after_script(checkout) == "https://example.com/from-file.git"
+
+    # The environment wins over the file, and a wrong address is put right.
+    assert _origin_after_script(checkout, ATELIER_ORIGIN_URL="https://example.com/from-env.git") == "https://example.com/from-env.git"
+
+
+def test_no_github_address_is_kept_in_the_repository():
+    tracked = subprocess.check_output(["git", "ls-files", "scripts"], cwd=ROOT, text=True).split()
+    assert "scripts/github-origin.url" not in tracked
+    assert "scripts/github-origin.url.example" in tracked
+    assert (ROOT / "scripts" / "github-origin.url.example").read_text().strip() == "https://github.com/OWNER/REPO.git"
 
 
 def _studio_secrets() -> Path:

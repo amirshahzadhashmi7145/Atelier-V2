@@ -111,4 +111,4 @@ dev setup and conventions, and [SECURITY.md](SECURITY.md) to report a vulnerabil
 
 ## License
 
-[MIT](LICENSE) © Amir Shahzad Hashmi
+[MIT](LICENSE)
