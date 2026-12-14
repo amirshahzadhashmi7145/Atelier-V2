@@ -191,7 +191,7 @@ A rework run is fed the task, the last handoff note, and the latest feedback. Af
 
 **Trade-off:** The stdio server runs in the API process environment so it can read the same SQLite database. The Docker sandbox still cannot reach our DB except through MCP.
 
-**Git origin:** S15–S17 repeatedly found `origin` missing at push time. Nothing in this repo runs `git remote remove`. `.git/config` was empty (no remotes, no `core` section). Project `git init` only runs under `PROJECTS_DIR`, and tests point that at a temp dir. The writer is outside the repo: Cursor's `git_write` sandbox can persist a stripped `.git/config` after an agent commit. `scripts/ensure_origin.sh` plus a pytest autouse restore `https://github.com/amirshahzadhashmi7145/Atelier-V2.git` when the remote is missing.
+**Git origin:** S15–S17 repeatedly found `origin` missing at push time. Nothing in this repo runs `git remote remove`. `.git/config` was empty (no remotes, no `core` section). Project `git init` only runs under `PROJECTS_DIR`, and tests point that at a temp dir. The writer is outside the repo: Cursor's `git_write` sandbox can persist a stripped `.git/config` after an agent commit. `scripts/ensure_origin.sh` plus a pytest autouse restore the checkout's own address when the remote is missing. That address is not kept in the repository: it comes from `ATELIER_ORIGIN_URL`, else from the git-ignored `scripts/github-origin.url` (see `scripts/github-origin.url.example`).
 
 ## What this session does not change
 

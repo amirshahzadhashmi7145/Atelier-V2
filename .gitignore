@@ -4,3 +4,6 @@
 .env
 .env.local
 .env.*.local
+
+# This checkout's own GitHub address, read by scripts/ensure_origin.sh (see github-origin.url.example)
+scripts/github-origin.url
